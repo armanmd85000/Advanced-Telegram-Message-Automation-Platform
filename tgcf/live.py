@@ -1,10 +1,13 @@
 """The module responsible for operating tgcf in live mode."""
 
+import asyncio
 import logging
 import os
+import random
 import sys
 from typing import Union
 
+from aiohttp import web
 from telethon import TelegramClient, events, functions, types
 from telethon.sessions import StringSession
 from telethon.tl.custom.message import Message
@@ -162,4 +165,50 @@ async def start_sync() -> None:
             )
         )
     config.from_to = await config.load_from_to(client, config.CONFIG.forwards)
+
+    async def start_server():
+        """Start a dummy web server to satisfy Heroku."""
+        async def handle(request):
+            return web.Response(text="tgcf is running")
+
+        app = web.Application()
+        app.router.add_get('/', handle)
+        runner = web.AppRunner(app)
+        await runner.setup()
+        port = int(os.environ.get("PORT", 8080))
+        site = web.TCPSite(runner, '0.0.0.0', port)
+        await site.start()
+        logging.info(f"Web server started on port {port}")
+
+    async def autopost_loop():
+        """Loop for auto posting messages."""
+        logging.info("Auto post loop started")
+        while True:
+            if CONFIG.autopost.enabled:
+                delay = random.uniform(CONFIG.autopost.delay_min, CONFIG.autopost.delay_max)
+                logging.info(f"Sleeping for {delay} seconds before posting")
+                await asyncio.sleep(delay)
+
+                # Re-check enabled after sleep
+                if not CONFIG.autopost.enabled:
+                    continue
+
+                target = CONFIG.autopost.target
+                msg = CONFIG.autopost.msg
+
+                if not target:
+                    logging.warning("Auto post target not set")
+                    continue
+
+                try:
+                    logging.info(f"Auto posting to {target}")
+                    await client.send_message(target, msg)
+                except Exception as e:
+                    logging.error(f"Failed to auto post: {e}")
+            else:
+                await asyncio.sleep(10)
+
+    asyncio.create_task(start_server())
+    asyncio.create_task(autopost_loop())
+
     await client.run_until_disconnected()
