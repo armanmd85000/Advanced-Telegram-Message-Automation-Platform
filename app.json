@@ -7,15 +7,25 @@
   "repository": "https://github.com/aahnik/tgcf",
   "logo": "https://user-images.githubusercontent.com/66209958/115183360-3fa4d500-a0f9-11eb-9c0f-c5ed03a9ae17.png",
   "env": {
-    "PASSWORD": {
-      "description": "The password to protect the web interface",
+    "API_ID": {
+      "description": "The API_ID from my.telegram.org",
+      "value": "",
+      "required": true
+    },
+    "API_HASH": {
+      "description": "The API_HASH from my.telegram.org",
+      "value": "",
+      "required": true
+    },
+    "SESSION_STRING": {
+      "description": "The session string for your Telegram account (run tg-login to get this)",
       "value": "",
       "required": true
     },
     "MONGO_CON_STR": {
       "description": "The connection string to mongo db database",
       "value": "",
-      "required": false
+      "required": true
     }
   }
 }

@@ -60,6 +60,14 @@ class PastSettings(BaseModel):
         return val
 
 
+class AutoPost(BaseModel):
+    msg: str = "This is an auto post."
+    delay_min: int = 600
+    delay_max: int = 900
+    target: Union[int, str] = 0
+    enabled: bool = False
+
+
 class LoginConfig(BaseModel):
 
     API_ID: int = 0
@@ -89,6 +97,7 @@ class Config(BaseModel):
     mode: int = 0  # 0: live, 1:past
     live: LiveSettings = LiveSettings()
     past: PastSettings = PastSettings()
+    autopost: AutoPost = AutoPost()
 
     plugins: PluginConfig = PluginConfig()
     bot_messages = BotMessages()

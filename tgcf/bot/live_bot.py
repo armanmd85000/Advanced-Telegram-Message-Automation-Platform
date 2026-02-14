@@ -131,6 +131,79 @@ async def help_command_handler(event):
     await event.respond(CONFIG.bot_messages.bot_help)
 
 
+@admin_protect
+async def setmsg_command_handler(event):
+    """Handle /setmsg command."""
+    args = get_args(event.message.text)
+    if not args:
+        await event.respond("Usage: /setmsg <message>")
+        raise events.StopPropagation
+    CONFIG.autopost.msg = args
+    await event.respond(f"Message set to: {args}")
+    write_config(CONFIG)
+    raise events.StopPropagation
+
+
+@admin_protect
+async def setdelay_command_handler(event):
+    """Handle /setdelay command."""
+    args = get_args(event.message.text)
+    if not args:
+        await event.respond("Usage: /setdelay <min> <max>")
+        raise events.StopPropagation
+    try:
+        parts = args.split()
+        if len(parts) != 2:
+            raise ValueError
+        min_val = int(parts[0])
+        max_val = int(parts[1])
+        if min_val > max_val:
+            await event.respond("Error: min > max")
+            raise events.StopPropagation
+        CONFIG.autopost.delay_min = min_val
+        CONFIG.autopost.delay_max = max_val
+        await event.respond(f"Delay set to: {min_val} - {max_val} seconds")
+        write_config(CONFIG)
+    except ValueError:
+        await event.respond("Invalid format. Usage: /setdelay <min> <max> (in seconds)")
+    finally:
+        raise events.StopPropagation
+
+
+@admin_protect
+async def settarget_command_handler(event):
+    """Handle /settarget command."""
+    args = get_args(event.message.text)
+    if not args:
+        await event.respond("Usage: /settarget <channel_id or username>")
+        raise events.StopPropagation
+    try:
+        # try to parse as int
+        target = int(args)
+    except ValueError:
+        target = args
+    CONFIG.autopost.target = target
+    await event.respond(f"Target set to: {target}")
+    write_config(CONFIG)
+    raise events.StopPropagation
+
+
+@admin_protect
+async def startpost_command_handler(event):
+    CONFIG.autopost.enabled = True
+    await event.respond("Auto posting started!")
+    write_config(CONFIG)
+    raise events.StopPropagation
+
+
+@admin_protect
+async def stoppost_command_handler(event):
+    CONFIG.autopost.enabled = False
+    await event.respond("Auto posting stopped!")
+    write_config(CONFIG)
+    raise events.StopPropagation
+
+
 def get_events():
     _ = get_command_prefix()
     logging.info(f"Command prefix is . for userbot and / for bot")
@@ -140,6 +213,11 @@ def get_events():
         "remove": (remove_command_handler, events.NewMessage(pattern=f"{_}remove")),
         "style": (style_command_handler, events.NewMessage(pattern=f"{_}style")),
         "help": (help_command_handler, events.NewMessage(pattern=f"{_}help")),
+        "setmsg": (setmsg_command_handler, events.NewMessage(pattern=f"{_}setmsg")),
+        "setdelay": (setdelay_command_handler, events.NewMessage(pattern=f"{_}setdelay")),
+        "settarget": (settarget_command_handler, events.NewMessage(pattern=f"{_}settarget")),
+        "startpost": (startpost_command_handler, events.NewMessage(pattern=f"{_}startpost")),
+        "stoppost": (stoppost_command_handler, events.NewMessage(pattern=f"{_}stoppost")),
     }
 
     return command_events
